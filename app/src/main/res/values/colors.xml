@@ -13,6 +13,10 @@
     <color name="bootstrap_warning_dark">#FFC107</color>
     <color name="bootstrap_danger">#DC3545</color>
     <color name="bootstrap_danger_dark">#C82333</color>
+    <!-- Cores Adicionadas para Faltas -->
+    <color name="bootstrap_info">#0DCAF0</color> <!-- Azul claro para bg-info -->
+    <color name="bootstrap_amber_dark">#FF6F00</color> <!-- Laranja escuro para amber darken-4 -->
+    <!-- Fim das Cores Adicionadas -->
     <color name="header_bg">#ABABAB</color>
     <color name="colorSurfaceVariant">@android:color/black</color>
     <color name="md_theme_light_surfaceVariant">#F3EDF7</color>
