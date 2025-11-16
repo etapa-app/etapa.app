@@ -129,27 +129,25 @@ class NotasFragment : Fragment(), MainActivity.RefreshableFragment { // Implemen
 
                 // 2. Extrai o texto da nota. Se o contêiner for encontrado, limpa a palavra "Nota".
                 //    Caso contrário, usa o texto da célula inteira como fallback.
-                val valText = if (notaContainer != null) {
-                    notaContainer.text().replace("Nota", "", ignoreCase = true).trim()
-                } else {
-                    cell.text().trim()
-                }
+                val valText =
+                    notaContainer?.text()?.replace("Nota", "", ignoreCase = true)?.trim() ?: cell.text().trim()
                 // *** FIM DA LÓGICA ATUALIZADA ***
 
                 if (valText != "--") {
                     try {
-                        // Substitui vírgula por ponto para conversão em Double
-                        val value = valText.replace(',', '.').toDouble()
+                        // Substitui vírgula por ponto para conversão em Double e remove "*" de faltas
+                        val value = valText.replace(',', '.').replace("*", "").toDouble()
                         sums[colIndex] += value
                         counts[colIndex]++
                     } catch (_: NumberFormatException) {
-                        // Ignorar valores não numéricos
+                        // Ignorar valores não numéricos (como "*F")
                     }
                 }
 
                 val tv = createCell(valText, false, context)
                 tv.setTextColor(colorDefault)
 
+                // *** BLOCO WHEN ATUALIZADO ***
                 when {
                     cols[j].hasClass("bg-success") -> {
                         tv.setBackgroundResource(R.drawable.bg_success_rounded)
@@ -163,7 +161,21 @@ class NotasFragment : Fragment(), MainActivity.RefreshableFragment { // Implemen
                         tv.setBackgroundResource(R.drawable.bg_danger_rounded)
                         tv.setTextColor(ContextCompat.getColor(context, android.R.color.white))
                     }
+                    // Cores de Falta Adicionadas
+                    cols[j].hasClass("bg-info") -> {
+                        // Falta justificada (Azul claro)
+                        // Assumindo que você criará R.drawable.bg_info_rounded
+                        tv.setBackgroundResource(R.drawable.bg_info_rounded)
+                        tv.setTextColor(ContextCompat.getColor(context, android.R.color.white))
+                    }
+                    cols[j].hasClass("amber") -> {
+                        // Falta não justificada (Laranja escuro)
+                        // Assumindo que você criará R.drawable.bg_amber_rounded
+                        tv.setBackgroundResource(R.drawable.bg_amber_rounded)
+                        tv.setTextColor(ContextCompat.getColor(context, android.R.color.white))
+                    }
                 }
+                // *** FIM DO BLOCO WHEN ***
                 row.addView(tv)
             }
             tableNotas.addView(row)
@@ -285,7 +297,7 @@ class NotasFragment : Fragment(), MainActivity.RefreshableFragment { // Implemen
         }
     }
 
-    private inner class CacheHelper(context: Context) {
+    private class CacheHelper(context: Context) {
         private val prefs: SharedPreferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
         fun saveHtml(html: String) {
