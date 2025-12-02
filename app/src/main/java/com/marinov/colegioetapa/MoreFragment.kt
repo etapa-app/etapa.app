@@ -214,7 +214,10 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
                         val isAuthenticated = value == "true"
                         if (isAuthenticated) {
                             showContentScreen()
-                            if (url == "https://areaexclusiva.colegioetapa.com.br/ead/") {
+                            // URLs que devem abrir no WebViewActivity
+                            if (url == "https://areaexclusiva.colegioetapa.com.br/ead/" ||
+                                url == "https://areaexclusiva.colegioetapa.com.br/etapa-link" ||
+                                url == "https://areaexclusiva.colegioetapa.com.br/link-enem") {
                                 WebViewActivity.start(requireContext(), url)
                             } else {
                                 val webViewFragment = WebViewFragment().apply {
