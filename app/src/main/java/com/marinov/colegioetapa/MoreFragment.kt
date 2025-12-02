@@ -8,6 +8,8 @@ import android.graphics.BitmapFactory
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -19,10 +21,12 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.core.content.edit
 import androidx.fragment.app.Fragment
+import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -43,13 +47,17 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
     private lateinit var tvStudentNumber: TextView
     private lateinit var btnReloadProfile: ImageView
     private lateinit var webView: WebView
+    private lateinit var layoutSemInternet: LinearLayout
+    private lateinit var layoutLoading: LinearLayout
+    private lateinit var btnTentarNovamente: MaterialButton
+    private lateinit var contentLayout: LinearLayout
 
     private lateinit var sharedPreferences: SharedPreferences
     private val AUTH_CHECK_URL = "https://areaexclusiva.colegioetapa.com.br/provas/notas"
     private val USER_AGENT = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0.7339.39 Mobile/15E148 Safari/604.1"
 
-    // 2. Variável de controle para refresh
     private var isRefreshing = false
+    private val handler = Handler(Looper.getMainLooper())
 
     private companion object {
         private const val PROFILE_PREFS = "profile_preferences"
@@ -73,8 +81,6 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
 
         initViews(view)
         setupClickListeners(view)
-        loadProfileData()
-        loadProfileImage()
 
         requireActivity().onBackPressedDispatcher.addCallback(
             viewLifecycleOwner,
@@ -91,17 +97,15 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
         webSettings.domStorageEnabled = true
         webSettings.userAgentString = USER_AGENT
 
-        checkInternetAndAuthentication()
+        checkInternetAndLoadProfile()
     }
 
-    // 3. Implementação do Pull-to-Refresh
     override fun onRefresh() {
         Log.d("MoreFragment", "Pull-to-Refresh acionado")
         isRefreshing = true
-        checkInternetAndAuthentication()
+        checkInternetAndLoadProfile()
     }
 
-    // 4. Método para parar o refresh
     private fun stopRefreshing() {
         if (isRefreshing) {
             (activity as? MainActivity)?.setRefreshing(false)
@@ -116,6 +120,10 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
         tvStudentClass = view.findViewById(R.id.tv_student_class)
         tvStudentNumber = view.findViewById(R.id.tv_student_number)
         btnReloadProfile = view.findViewById(R.id.btn_reload_profile)
+        layoutSemInternet = view.findViewById(R.id.layout_sem_internet)
+        layoutLoading = view.findViewById(R.id.layout_loading)
+        btnTentarNovamente = view.findViewById(R.id.btn_tentar_novamente)
+        contentLayout = view.findViewById(R.id.content_layout)
     }
 
     private fun setupClickListeners(view: View) {
@@ -123,17 +131,21 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
             (activity as? MainActivity)?.openCustomFragment(ProfileFragment())
         }
 
+        btnTentarNovamente.setOnClickListener {
+            (activity as? MainActivity)?.navigateToHome()
+        }
+
         view.findViewById<View>(R.id.option_acc_detalhes).setOnClickListener {
-            (activity as MainActivity).openCustomFragment(AccFragment())
+            openWebViewWithAuthCheck("https://areaexclusiva.colegioetapa.com.br/acc/detalhes")
         }
         view.findViewById<View>(R.id.option_acc_inscricao).setOnClickListener {
-            (activity as MainActivity).openCustomFragment(InscricaoAccFragment())
+            openWebViewWithAuthCheck("https://acc.colegioetapa.com.br/")
         }
         view.findViewById<View>(R.id.option_boletim_simulados).setOnClickListener {
             (activity as MainActivity).openCustomFragment(BoletimSimuladosFragment())
         }
         view.findViewById<View>(R.id.option_calendario_anual).setOnClickListener {
-            (activity as MainActivity).openCustomFragment(CalendarioAnualFragment())
+            openWebViewWithAuthCheck("https://areaexclusiva.colegioetapa.com.br/calendario/anual")
         }
         view.findViewById<View>(R.id.option_food).setOnClickListener {
             (activity as MainActivity).openCustomFragment(CardapioFragment())
@@ -142,29 +154,28 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
             (activity as MainActivity).openCustomFragment(DetalhesProvas())
         }
         view.findViewById<View>(R.id.option_ead_online).setOnClickListener {
-            (activity as MainActivity).openCustomFragment(EADOnlineFragment())
+            openWebViewWithAuthCheck("https://areaexclusiva.colegioetapa.com.br/ead/")
         }
         view.findViewById<View>(R.id.option_escreve_ver).setOnClickListener {
             (activity as MainActivity).openCustomFragment(EscreveVerFragment())
         }
-
         view.findViewById<View>(R.id.option_digital).setOnClickListener {
-            (activity as MainActivity).openCustomFragment(DigitalFragment())
+            openWebViewWithAuthCheck("https://areaexclusiva.colegioetapa.com.br/etapa-digital")
         }
         view.findViewById<View>(R.id.option_link).setOnClickListener {
-            (activity as MainActivity).openCustomFragment(LinkFragment())
+            openWebViewWithAuthCheck("https://areaexclusiva.colegioetapa.com.br/etapa-link")
         }
         view.findViewById<View>(R.id.option_link_enem).setOnClickListener {
-            (activity as MainActivity).openCustomFragment(LinkENEMFragment())
+            openWebViewWithAuthCheck("https://areaexclusiva.colegioetapa.com.br/link-enem")
         }
         view.findViewById<View>(R.id.navigation_material).setOnClickListener {
             (activity as MainActivity).openCustomFragment(MaterialFragment())
         }
         view.findViewById<View>(R.id.option_plantao_duvidas).setOnClickListener {
-            (activity as MainActivity).openCustomFragment(PlantaoDuvidas())
+            openWebViewWithAuthCheck("https://areaexclusiva.colegioetapa.com.br/horarios/plantao")
         }
         view.findViewById<View>(R.id.option_plantao_duvidas_online).setOnClickListener {
-            (activity as MainActivity).openCustomFragment(PlantaoDuvidasOnline())
+            openWebViewWithAuthCheck("https://areaexclusiva.colegioetapa.com.br/horarios/plantao/online")
         }
         view.findViewById<View>(R.id.navigation_provas).setOnClickListener {
             (activity as MainActivity).openCustomFragment(ProvasFragment())
@@ -180,29 +191,90 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
         }
     }
 
-    private fun showLoading() {
-    }
-
-    private fun showContent() {
-    }
-
-    private fun showError() {
-    }
-
-    private fun checkInternetAndAuthentication() {
+    // --- LINK NAVIGATION LOGIC ---
+    private fun openWebViewWithAuthCheck(url: String) {
         if (!hasInternetConnection()) {
-            if (hasOfflineProfileData()) {
-                showContent()
-            } else {
-                showError()
-            }
-            // 5. Parar refresh se offline
-            stopRefreshing()
+            showOfflineScreen()
             return
         }
 
-        showLoading()
-        performAuthCheck()
+        showLoadingScreen()
+        val authWebView = WebView(requireContext()).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.userAgentString = USER_AGENT
+        }
+
+        authWebView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, currentUrl: String?) {
+                view?.evaluateJavascript(
+                    "(function() { return document.querySelector('#page-content-wrapper > div.d-lg-flex > div.container-fluid.p-3 > div.card.bg-transparent.border-0 > div.card-body.px-0.px-md-3 > div:nth-child(2) > div.card-body > table') !== null; })();"
+                ) { value ->
+                    handler.post {
+                        val isAuthenticated = value == "true"
+                        if (isAuthenticated) {
+                            showContentScreen()
+                            if (url == "https://areaexclusiva.colegioetapa.com.br/ead/") {
+                                WebViewActivity.start(requireContext(), url)
+                            } else {
+                                val webViewFragment = WebViewFragment().apply {
+                                    arguments = WebViewFragment.createArgs(url)
+                                }
+                                (activity as? MainActivity)?.openCustomFragment(webViewFragment)
+                            }
+                        } else {
+                            showOfflineScreen()
+                        }
+                        authWebView.destroy()
+                    }
+                }
+            }
+
+            override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+                handler.post {
+                    showOfflineScreen()
+                    authWebView.destroy()
+                }
+            }
+
+            override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, errorResponse: WebResourceResponse?) {
+                handler.post {
+                    showOfflineScreen()
+                    authWebView.destroy()
+                }
+            }
+        }
+        authWebView.loadUrl(AUTH_CHECK_URL)
+    }
+
+    private fun showLoadingScreen() {
+        contentLayout.visibility = View.GONE
+        layoutSemInternet.visibility = View.GONE
+        layoutLoading.visibility = View.VISIBLE
+    }
+
+    private fun showContentScreen() {
+        layoutLoading.visibility = View.GONE
+        layoutSemInternet.visibility = View.GONE
+        contentLayout.visibility = View.VISIBLE
+    }
+
+    private fun showOfflineScreen() {
+        if (isRefreshing) return
+        layoutLoading.visibility = View.GONE
+        contentLayout.visibility = View.GONE
+        layoutSemInternet.visibility = View.VISIBLE
+    }
+
+    // --- PROFILE DATA LOGIC ---
+    private fun checkInternetAndLoadProfile() {
+        showContentScreen()
+        loadProfileDataFromCache()
+        if (!hasInternetConnection()) {
+            stopRefreshing()
+            return
+        }
+        performProfileAuthCheck()
     }
 
     private fun hasInternetConnection(): Boolean {
@@ -213,12 +285,8 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
         return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
-    private fun hasOfflineProfileData(): Boolean {
-        return sharedPreferences.getBoolean(PROFILE_HAS_DATA_KEY, false)
-    }
-
     @SuppressLint("SetJavaScriptEnabled")
-    private fun performAuthCheck() {
+    private fun performProfileAuthCheck() {
         val authWebView = WebView(requireContext()).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -228,51 +296,47 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
         authWebView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 view?.evaluateJavascript(
-                    "(function() { " +
-                            "return document.querySelector('#page-content-wrapper > div.d-lg-flex > div.container-fluid.p-3 > " +
-                            "div.card.bg-transparent.border-0 > div.card-body.px-0.px-md-3 > div:nth-child(2) > div.card-body > table') !== null; " +
-                            "})();"
+                    "(function() { return document.querySelector('#page-content-wrapper > div.d-lg-flex > div.container-fluid.p-3 > div.card.bg-transparent.border-0 > div.card-body.px-0.px-md-3 > div:nth-child(2) > div.card-body > table') !== null; })();"
                 ) { value ->
                     val isAuthenticated = value == "true"
                     if (isAuthenticated) {
                         loadProfilePage()
                     } else {
-                        loadOfflineProfileData()
+                        loadProfileDataFromCache()
+                        stopRefreshing()
                     }
                     authWebView.destroy()
                 }
             }
 
-            override fun onReceivedError(
-                view: WebView?,
-                request: WebResourceRequest?,
-                error: WebResourceError?
-            ) {
-                loadOfflineProfileData()
+            override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+                loadProfileDataFromCache()
+                stopRefreshing()
                 authWebView.destroy()
             }
 
-            override fun onReceivedHttpError(
-                view: WebView?,
-                request: WebResourceRequest?,
-                errorResponse: WebResourceResponse?
-            ) {
-                loadOfflineProfileData()
+            override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, errorResponse: WebResourceResponse?) {
+                loadProfileDataFromCache()
+                stopRefreshing()
                 authWebView.destroy()
             }
         }
         authWebView.loadUrl(AUTH_CHECK_URL)
     }
 
-    private fun loadOfflineProfileData() {
-        if (hasOfflineProfileData()) {
-            loadProfileData()
-            showContent()
-        } else {
-            showError()
+    private fun loadProfileDataFromCache() {
+        try {
+            val jsonString = sharedPreferences.getString(PROFILE_DATA_KEY, null)
+            if (jsonString != null) {
+                val profileData = JSONObject(jsonString)
+                updateProfileViews(profileData)
+            } else {
+                updateProfileViews(JSONObject())
+            }
+            loadProfileImage()
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
-        // 5. Parar refresh ao carregar dados offline
-        stopRefreshing()
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -283,22 +347,12 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
                     """
                     (function() {
                         try {
-                            const desktopData = extractDesktopData();
-                            if (desktopData) return JSON.stringify(desktopData);
-                            
-                            const mobileData = extractMobileData();
-                            if (mobileData) return JSON.stringify(mobileData);
-                            
-                            return JSON.stringify(extractFallbackData());
-                            
-                            function extractDesktopData() {
+                            const desktopData = (function() {
                                 const container = document.querySelector('.popover-body .mt-2');
                                 if (!container) return null;
-                                
                                 const items = container.querySelectorAll('p');
                                 const labels = ["Aluno", "Matrícula", "Unidade", "Período", "Sala", "Grau", "Série/Ano", "Nº chamada"];
                                 const result = {};
-                                
                                 items.forEach((item, index) => {
                                     if (index < labels.length) {
                                         const text = item.textContent.trim();
@@ -307,15 +361,14 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
                                     }
                                 });
                                 return result;
-                            }
-                            
-                            function extractMobileData() {
+                            })();
+                            if (desktopData) return JSON.stringify(desktopData);
+
+                            const mobileData = (function() {
                                 const container = document.querySelector('.navbar-collapse.d-lg-none.show');
                                 if (!container) return null;
-                                
                                 const items = container.querySelectorAll('li span.d-block');
                                 const result = {};
-                                
                                 items.forEach(item => {
                                     const text = item.textContent.trim();
                                     const colonIndex = text.indexOf(':');
@@ -326,13 +379,13 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
                                     }
                                 });
                                 return result;
-                            }
-                            
-                            function extractFallbackData() {
+                            })();
+                            if (mobileData) return JSON.stringify(mobileData);
+
+                            const fallbackData = (function() {
                                 const items = document.querySelectorAll('.navbar-nav.ml-auto.mt-2.mt-lg-0.d-flex.d-lg-none > li.nav-item');
                                 const result = {};
                                 const labels = ["Aluno", "Matrícula", "Unidade", "Período", "Sala", "Grau", "Série/Ano", "Nº chamada"];
-                                
                                 items.forEach((item, index) => {
                                     if (index < labels.length) {
                                         const text = item.textContent.trim();
@@ -344,31 +397,26 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
                                     }
                                 });
                                 return result;
-                            }
+                            })();
+                            return JSON.stringify(fallbackData);
                         } catch (e) {
                             return JSON.stringify({ error: "JS_ERROR: " + e.message });
                         }
-                    })();
+                    })()
                     """.trimIndent()
                 ) { result ->
                     processExtractedData(result)
                 }
             }
 
-            override fun onReceivedError(
-                view: WebView?,
-                request: WebResourceRequest?,
-                error: WebResourceError?
-            ) {
-                loadOfflineProfileData()
+            override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+                loadProfileDataFromCache()
+                stopRefreshing()
             }
 
-            override fun onReceivedHttpError(
-                view: WebView?,
-                request: WebResourceRequest?,
-                errorResponse: WebResourceResponse?
-            ) {
-                loadOfflineProfileData()
+            override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, errorResponse: WebResourceResponse?) {
+                loadProfileDataFromCache()
+                stopRefreshing()
             }
         }
 
@@ -386,7 +434,7 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
                 .replace("\\t", "")
 
             if (jsonStr == "null" || jsonStr.isEmpty()) {
-                loadOfflineProfileData()
+                loadProfileDataFromCache()
                 return
             }
 
@@ -397,41 +445,30 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
             val data = JSONObject(jsonStr)
 
             if (data.has("error")) {
-                val errorMsg = data.getString("error")
-                Log.e("MoreFragment", "Erro JavaScript: $errorMsg")
-                loadOfflineProfileData()
+                Log.e("MoreFragment", "Erro JavaScript: ${data.getString("error")}")
+                loadProfileDataFromCache()
                 return
             }
 
             if (isValidProfileData(data)) {
                 saveProfileDataOffline(data)
                 updateProfileViews(data)
-                showContent()
                 fetchProfileImage()
             } else {
-                loadOfflineProfileData()
+                loadProfileDataFromCache()
             }
 
         } catch (e: Exception) {
             Log.e("MoreFragment", "Erro no parsing: $rawResult", e)
-            loadOfflineProfileData()
+            loadProfileDataFromCache()
         } finally {
-            // 5. Parar refresh após processar os dados
             stopRefreshing()
         }
     }
 
     private fun isValidProfileData(data: JSONObject): Boolean {
         val essentialFields = listOf("Aluno", "Matrícula", "Unidade")
-        var validFields = 0
-
-        essentialFields.forEach { field ->
-            if (data.has(field) && !data.getString(field).isNullOrBlank()) {
-                validFields++
-            }
-        }
-
-        return validFields >= 2
+        return essentialFields.any { data.has(it) && data.optString(it, "").isNotBlank() }
     }
 
     private fun saveProfileDataOffline(profileData: JSONObject) {
@@ -462,21 +499,6 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
         }
     }
 
-    private fun loadProfileData() {
-        try {
-            if (!hasOfflineProfileData()) {
-                return
-            }
-            val jsonString = sharedPreferences.getString(PROFILE_DATA_KEY, null)
-            if (jsonString != null) {
-                val profileData = JSONObject(jsonString)
-                updateProfileViews(profileData)
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
     private fun loadProfileImage() {
         val savedImagePath = sharedPreferences.getString(PROFILE_IMAGE_KEY, null)
         if (savedImagePath != null) {
@@ -487,12 +509,12 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
                 return
             }
         }
-
         fetchProfileImage()
     }
 
     private fun fetchProfileImage() {
         CoroutineScope(Dispatchers.IO).launch {
+            if (!hasInternetConnection()) return@launch
             try {
                 val cookieManager = CookieManager.getInstance()
                 val cookies = cookieManager.getCookie("https://areaexclusiva.colegioetapa.com.br") ?: ""
@@ -512,17 +534,15 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
 
                 if (imgUrl.isNotEmpty()) {
                     Log.d("MoreFragment", "Imagem encontrada: $imgUrl")
-
                     val bitmap = downloadImage(imgUrl, cookies)
-
                     if (bitmap != null) {
                         val savedPath = saveImageToCache(bitmap)
-
                         withContext(Dispatchers.Main) {
                             ivProfilePhoto.setImageBitmap(bitmap)
                         }
-
-                        sharedPreferences.edit { putString(PROFILE_IMAGE_KEY, savedPath)}
+                        if (savedPath != null) {
+                            sharedPreferences.edit { putString(PROFILE_IMAGE_KEY, savedPath) }
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -537,10 +557,8 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
             connection.setRequestProperty("Cookie", cookies)
             connection.setRequestProperty("User-Agent", USER_AGENT)
             connection.connect()
-
             if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-                val inputStream = connection.inputStream
-                BitmapFactory.decodeStream(inputStream)
+                BitmapFactory.decodeStream(connection.inputStream)
             } else {
                 null
             }
@@ -550,7 +568,7 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
         }
     }
 
-    private fun saveImageToCache(bitmap: Bitmap): String {
+    private fun saveImageToCache(bitmap: Bitmap): String? {
         return try {
             val cacheDir = requireContext().cacheDir
             val file = File(cacheDir, "profile_image.jpg")
@@ -560,7 +578,12 @@ class MoreFragment : Fragment(), MainActivity.RefreshableFragment {
             file.absolutePath
         } catch (e: Exception) {
             Log.e("MoreFragment", "Erro ao salvar imagem", e)
-            ""
+            null
         }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        handler.removeCallbacksAndMessages(null)
     }
 }
