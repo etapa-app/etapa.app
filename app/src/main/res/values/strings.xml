@@ -33,4 +33,5 @@
     <string name="provas_format">Provas: %1$s</string>
     <string name="nenhuma_prova_encontrada">Nenhuma prova encontrada.</string>
     <string name="sem_redacoes_disponiveis">Nenhuma redação encontrada.</string>
+    <string name="sem_internet">Sem internet</string>
 </resources>
