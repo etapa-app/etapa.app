@@ -33,7 +33,7 @@ class EscreveVerFragment : Fragment() {
         const val PREFS = "redacoes_prefs"
         const val KEY_CACHE = "cache_html_redacoes"
         // Seletor da tabela de redações
-        const val ELEMENTO_CRITICO_SELECTOR = "#page-content-wrapper > div.d-lg-flex > div.container-fluid.p-3 > div.card.bg-transparent.border-0 > div.card-body.px-0.px-md-3 > table"
+        const val ELEMENTO_CRITICO_SELECTOR = "div.card-header.bg-soft-blue.border-left-blue.text-blue.rounded"
     }
 
     private lateinit var recyclerRedacoes: RecyclerView

@@ -34,6 +34,7 @@ import androidx.work.WorkManager
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.color.MaterialColors
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.navigationrail.NavigationRailView
 import java.util.concurrent.TimeUnit
 
@@ -60,6 +61,9 @@ class MainActivity : AppCompatActivity(), WebViewFragment.LoginSuccessListener {
         // SharedPreferences para lembrar se já solicitamos a isenção de otimização de bateria
         private const val PREFS_NAME = "app_prefs"
         private const val PREF_KEY_BATTERY_REQUESTED = "battery_request_done"
+
+        // Chave para controlar a exibição do diálogo de boas-vindas/aviso
+        private const val PREF_KEY_MSG_BOAS_VINDAS = "msg_boas_vindas_v1"
     }
 
     private var currentFragment: Fragment? = null
@@ -128,6 +132,10 @@ class MainActivity : AppCompatActivity(), WebViewFragment.LoginSuccessListener {
         // --- SOLICITA ISENÇÃO DE OTIMIZAÇÃO DE BATERIA ---
         solicitarIsencaoOtimizacaoBateria()
         // ---------------------------------------------------
+
+        // --- EXIBE DIÁLOGO DE BOAS-VINDAS / AVISO DE BUGS ---
+        exibirDialogoBoasVindas()
+        // ----------------------------------------------------
 
         iniciarNotasWorker()
         iniciarUpdateWorker()
@@ -426,6 +434,36 @@ class MainActivity : AppCompatActivity(), WebViewFragment.LoginSuccessListener {
             }
         } catch (e: Exception) {
             Log.w(TAG, "Erro ao verificar isenção de otimização de bateria", e)
+        }
+    }
+
+    /**
+     * Exibe um diálogo de boas-vindas/aviso sobre bugs apenas na primeira vez que o app é aberto
+     * (ou até que o usuário dispense).
+     */
+    private fun exibirDialogoBoasVindas() {
+        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        val jaExibido = prefs.getBoolean(PREF_KEY_MSG_BOAS_VINDAS, false)
+
+        if (!jaExibido) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Olá usuário!")
+                .setMessage(
+                    "Já passei por essa fase de vestibulares e atualmente não sou mais aluno do Etapa (se eu passei na faculdade vc também consegue, vai dar tudo certo).\n\n" +
+                            "Criei esse pop-up na abertura do app para avisar que ele ainda contém pequenos bugs que não serão corrigidos.... na tela inicial, quando não há notas cadastradas, é possível que vc esteja vendo uma tela preta (mas não se preocupe, isso é normal e vai sumir conforme as notas forem cadastradas).\n\n" +
+                            "O mesmo problema acontece na tela de notas e boletins dos simulados, também pode acontecer no Escreve Etapa.\n\n" +
+                            "Fiquei sabendo desse bug depois que o Etapa apagou meus dados como ex-aluno, aí ficou em branco como se o ano tivesse acabado de começar....\n\n" +
+                            "Tentei mexer o mínimo possível no código para não quebrar o restante do app, por isso prefiro não me arriscar tentando arrumar sem testar... além disso, a verificação de autenticação tava quebrada quando não tinha notas no sistema (ou seja, vcs que estavam tentando pegar as provas do ano passado pra estudar pro 1o conjunto iam acabar se lascando kkkkkk).\n\n" +
+                            "Por isso atualizei só o mecanismo de autenticação tentando não quebrar o resto.... é isso! Espero q vc goste :)"
+                )
+                .setPositiveButton("Entendi") { dialog, _ ->
+                    dialog.dismiss()
+                }
+                .setOnDismissListener {
+                    // Salva que já foi exibido ao fechar o diálogo
+                    prefs.edit { putBoolean(PREF_KEY_MSG_BOAS_VINDAS, true) }
+                }
+                .show()
         }
     }
 

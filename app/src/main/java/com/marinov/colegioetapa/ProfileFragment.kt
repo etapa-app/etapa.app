@@ -188,8 +188,11 @@ class ProfileFragment : Fragment(), MainActivity.RefreshableFragment {
             override fun onPageFinished(view: WebView?, url: String?) {
                 view?.evaluateJavascript(
                     "(function() { " +
-                            "return document.querySelector('#page-content-wrapper > div.d-lg-flex > div.container-fluid.p-3 > " +
-                            "div.card.bg-transparent.border-0 > div.card-body.px-0.px-md-3 > div:nth-child(2) > div.card-body > table') !== null; " +
+                            "  var element = document.querySelector('#page-content-wrapper > div.d-lg-flex > div.container-fluid.p-3 > div.card.bg-transparent.border-0 > div.card-body.px-0.px-md-3 > div:nth-child(2) > div.card-header.bg-soft-blue.border-left-blue.text-blue.rounded.text-center');" +
+                            "  if (element) {" +
+                            "    return element.innerText.includes('Tabela com as Notas das Provas');" +
+                            "  }" +
+                            "  return false;" +
                             "})();"
                 ) { value ->
                     val isAuthenticated = value == "true"
@@ -226,6 +229,9 @@ class ProfileFragment : Fragment(), MainActivity.RefreshableFragment {
 
     private fun showNoInternetUI() {
         handler.post {
+            // Proteção contra crash se o fragmento já não estiver mais visível
+            if (!isAdded) return@post
+
             profileCard.visibility = View.GONE
             layoutSemInternet.visibility = View.VISIBLE
 
@@ -350,6 +356,9 @@ class ProfileFragment : Fragment(), MainActivity.RefreshableFragment {
     }
 
     private fun processExtractedData(rawResult: String) {
+        // Verifica se o fragmento ainda está ativo antes de processar
+        if (!isAdded || context == null) return
+
         try {
             var jsonStr = rawResult
                 .removeSurrounding("\"")
@@ -417,6 +426,9 @@ class ProfileFragment : Fragment(), MainActivity.RefreshableFragment {
     }
 
     private fun displayProfileData(profileData: JSONObject) {
+        // Correção de Crash: Se o fragmento não estiver mais anexado, não tenta atualizar a UI
+        if (!isAdded || context == null) return
+
         profileContainer.removeAllViews()
 
         val fields = listOf(
@@ -439,7 +451,13 @@ class ProfileFragment : Fragment(), MainActivity.RefreshableFragment {
 
     @SuppressLint("SetTextI18n")
     private fun addProfileItem(label: String, value: String) {
-        val itemView = layoutInflater.inflate(R.layout.item_profile, profileContainer, false)
+        // Correção de Crash: Verifica contexto e usa LayoutInflater.from(context)
+        val context = context ?: return // Se não houver contexto, sai da função
+
+        if (!isAdded) return // Se o fragmento não estiver adicionado, sai
+
+        // Usa o contexto diretamente para inflar, evitando o erro onGetLayoutInflater
+        val itemView = LayoutInflater.from(context).inflate(R.layout.item_profile, profileContainer, false)
         val labelView: TextView = itemView.findViewById(R.id.itemLabel)
         val valueView: TextView = itemView.findViewById(R.id.itemValue)
 
@@ -502,7 +520,10 @@ class ProfileFragment : Fragment(), MainActivity.RefreshableFragment {
                         val savedPath = saveImageToCache(bitmap)
                         // Atualiza a UI
                         withContext(Dispatchers.Main) {
-                            ivProfilePhoto.setImageBitmap(bitmap)
+                            // Verifica se o fragmento ainda está vivo antes de atualizar a imagem
+                            if (isAdded && context != null) {
+                                ivProfilePhoto.setImageBitmap(bitmap)
+                            }
                         }
                         // Salva o caminho da imagem nas preferências
                         sharedPreferences.edit { putString(PROFILE_IMAGE_KEY, savedPath) }
@@ -548,6 +569,9 @@ class ProfileFragment : Fragment(), MainActivity.RefreshableFragment {
 
     private fun showError() {
         handler.post {
+            // Proteção
+            if (!isAdded) return@post
+
             profileCard.visibility = View.GONE
 
             // Para o refresh se estava sendo feito

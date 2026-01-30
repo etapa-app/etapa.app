@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
 }
 
 android {
@@ -12,7 +11,7 @@ android {
         minSdk = 24
         targetSdk = 36
         versionCode = 1
-        versionName = "30.0.2"
+        versionName = "31.0"
         buildConfigField("String", "GITHUB_PAT", "\"${project.properties["GITHUB_PAT"]}\"")
     }
 
@@ -31,10 +30,7 @@ android {
     }
     buildFeatures {
         viewBinding = true
-        android.buildFeatures.buildConfig = true
-    }
-    kotlinOptions {
-        jvmTarget = "11"
+        buildConfig = true
     }
 }
 
