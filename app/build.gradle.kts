@@ -1,7 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
 }
-//teste
 android {
     namespace = "com.marinov.colegioetapa"
     compileSdk = 36
