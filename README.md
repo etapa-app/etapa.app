@@ -2,7 +2,7 @@
 
 <img src="https://gitlab.com/etapa.app/EtapaApp/-/raw/master/Android/Celular_Tablet/app/src/main/ic_launcher-playstore.png?ref_type=heads" width="200"/> 
 
-Meu cliente alternativo para acessar https://areaexclusiva.colegioetapa.com.br/ , com funcionalidades extras ao aplicativo original.
+Meu cliente alternativo para acessar https://areaexclusiva.colegioetapa.com.br/ , com funcionalidades extras ao aplicativo oficial.
 
 <img src="https://gitlab.com/etapa.app/EtapaApp/-/raw/master/Android/Celular_Tablet/app/imagens/tablet_1.png?ref_type=heads" width="300"/> <img src="https://gitlab.com/etapa.app/EtapaApp/-/raw/master/Android/Celular_Tablet/app/imagens/tablet_2.png?ref_type=heads" width="300"/>
 
