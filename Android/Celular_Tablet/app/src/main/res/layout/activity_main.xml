@@ -6,29 +6,26 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true"
     android:background="@color/fundocartao">
 
-    <!-- Top App Bar -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/fundocartao"
-        android:fitsSystemWindows="true"
         app:elevation="0dp">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/topAppBar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            app:title="Colégio Etapa"
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize"
+            app:title="@string/app_name"
             app:menu="@menu/top_app_bar_menu"
             app:buttonGravity="center_vertical"
-            app:contentInsetStartWithNavigation="0dp"
-            android:minHeight="0dp" />
+            app:contentInsetStartWithNavigation="0dp" />
 
     </com.google.android.material.appbar.AppBarLayout>
-    <!-- Área de conteúdo principal -->
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -70,7 +67,6 @@
 
     </FrameLayout>
 
-    <!-- Bottom Nav flutuante — some no scroll down, volta no scroll up -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/bottom_nav_container"
         android:layout_width="match_parent"
