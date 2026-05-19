@@ -374,7 +374,7 @@ class MainActivity : AppCompatActivity(), WebViewFragment.LoginSuccessListener {
     private fun iniciarUpdateWorker() {
         val updateWork = PeriodicWorkRequest.Builder(
             UpdateCheckWorker::class.java,
-            15,
+            120,
             TimeUnit.MINUTES
         ).build()
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
