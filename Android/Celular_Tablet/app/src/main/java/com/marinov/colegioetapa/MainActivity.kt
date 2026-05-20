@@ -2,7 +2,11 @@ package com.marinov.colegioetapa
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -23,6 +27,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.graphics.drawable.DrawableCompat
@@ -53,6 +58,8 @@ class MainActivity : AppCompatActivity(), WebViewFragment.LoginSuccessListener {
         private const val REQUEST_NOTIFICATION_PERMISSION = 100
         private const val TAG = "MainActivity"
         private const val KEY_CURRENT_FRAGMENT_ID = "current_fragment_id"
+        private const val SERVICE_WARNING_CHANNEL_ID = "service_warnings_channel"
+        private const val SERVICE_WARNING_NOTIF_ID = 2026
 
         private val REFRESHABLE_FRAGMENTS = setOf(
             R.id.navigation_notas,
@@ -89,6 +96,17 @@ class MainActivity : AppCompatActivity(), WebViewFragment.LoginSuccessListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Verificação de desligamento do app
+        if (isAppDiscontinued()) {
+            startActivity(Intent(this, EndOfService::class.java))
+            finish()
+            return
+        }
+
+        // Aviso sobre a descontinuação se o app ainda estiver ativo
+        showDiscontinuationWarning()
+
         configureSystemBarsForLegacyDevices()
         MaterialColors.getColor(
             this,
@@ -157,6 +175,63 @@ class MainActivity : AppCompatActivity(), WebViewFragment.LoginSuccessListener {
         verificarModoSeguranca()
         iniciarUpdateWorker()
         navigateToHome()
+    }
+
+    private fun isAppDiscontinued(): Boolean {
+        try {
+            val sdf = java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault())
+            val shutdownDate = sdf.parse("28/05/2026") ?: return false
+            return java.util.Date().after(shutdownDate)
+        } catch (e: Exception) {
+            Log.e(TAG, "Erro ao processar a data de encerramento", e)
+            return false
+        }
+    }
+
+    private fun showDiscontinuationWarning() {
+        // Verifica se a permissão de notificação já foi concedida no Android 13+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                return // Se não houver permissão, sai silenciosamente
+            }
+        }
+
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                SERVICE_WARNING_CHANNEL_ID,
+                "Avisos de serviço",
+                NotificationManager.IMPORTANCE_DEFAULT
+            )
+            notificationManager.createNotificationChannel(channel)
+        }
+
+        val intent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            0,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val notification = NotificationCompat.Builder(this, SERVICE_WARNING_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Aviso sobre disponibilidade")
+            .setContentText("App será descontinuado em 28/05/26.")
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .build()
+
+        notificationManager.notify(SERVICE_WARNING_NOTIF_ID, notification)
     }
 
     // CORREÇÃO 2: Função global para forçar a barra inferior a subir
