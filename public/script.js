@@ -1,12 +1,20 @@
+// ─── VERIFICAÇÃO DE DESCONTINUAÇÃO ───────────────────────────────────────
+const shutdownDate = new Date('2026-05-28T00:00:00');
+if (new Date() > shutdownDate) {
+    // Usa replace para evitar que o usuário use o botão "Voltar" para burlar a tela
+    window.location.replace('endofservice.html');
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    // Interrompe execução se o app estiver descontinuado
+    if (new Date() > shutdownDate) return;
 
     // ─── CONFIGURAÇÃO ────────────────────────────────────────────────────────
-    const PROJECT_PATH = 'etapa.app%2Fschooltests'; // URL-encoded: etapa.app/schooltests
+    const PROJECT_PATH = 'etapa.app%2Fschooltests';
     const REPO_NAME    = 'schooltests';
-    const BRANCH       = 'main'; // troque para 'master' se necessário
+    const BRANCH       = 'main';
     const API_BASE     = `https://gitlab.com/api/v4/projects/${PROJECT_PATH}/repository`;
 
-    // Cole aqui o resultado de: btoa('glpat-SEUTOKENAQUI')
     const ENCODED_TOKEN = 'Z2xwYXQtbFRQT045UjhNa0x6NkV1VUNwZ3JJV002TVFwdk9qRUtkVHBzYm5aNmVBOC4wMS4xNzFhaTQzeGo=';
     let GITLAB_TOKEN = '';
     try {
@@ -252,8 +260,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // ─── Filtro de busca ──────────────────────────────────────────────────────
-
     function applyFilter() {
         const term = currentSearchTerm.trim().toLowerCase();
         filteredItems = term
@@ -266,9 +272,7 @@ document.addEventListener('DOMContentLoaded', () => {
         currentSearchTerm = searchInput.value;
         applyFilter();
     }
-
-    // ─── Navegação ────────────────────────────────────────────────────────────
-
+    
     async function navigateToPath(newPath) {
         if (isLoading) return;
         currentPath = newPath;
@@ -342,8 +346,6 @@ document.addEventListener('DOMContentLoaded', () => {
             breadcrumbNav.appendChild(crumb);
         }
     }
-
-    // ─── Eventos ──────────────────────────────────────────────────────────────
 
     searchInput.addEventListener('input', onSearchInput);
 
